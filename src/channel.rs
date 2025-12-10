@@ -39,15 +39,16 @@ impl Channel {
     pub fn encode(&mut self, data: &[u8], packet_type: PacketType) -> Vec<u8> {
         let pkt = match packet_type {
             PacketType::Unreliable => {
-                let mut pkt = packet::make_header(packet_type, None);
+                let mut pkt = packet::make_header(&packet_type, None);
                 pkt.extend(data);
                 pkt
             }
             PacketType::ReliableUnordered | PacketType::ReliableOrdered => {
-                let mut pkt = packet::make_header(packet_type, Some(self.next_seq_num));
+                let mut pkt = packet::make_header(&packet_type, Some(self.next_seq_num));
                 pkt.extend(data);
 
                 let rp = ReliablePacket {
+                    pkt_type: packet_type,
                     data: data.into(),
                     sent_at: Instant::now(),
                     resend_count: 0,
@@ -94,7 +95,7 @@ impl Channel {
 
         for (&seq, rp) in self.sent_packets.iter_mut() {
             if rp.sent_at.elapsed() > resend_interval {
-                let mut pkt = packet::make_header(PacketType::ReliableOrdered, Some(seq));
+                let mut pkt = packet::make_header(&PacketType::ReliableOrdered, Some(seq));
                 pkt.extend(&rp.data);
                 resends.push(pkt);
 
@@ -108,7 +109,7 @@ impl Channel {
 
     /// Handles the receival of reliable, unordered packets.
     fn decode_reliable_unordered(&self, seq: u32, payload: Vec<u8>) -> DecodeResult {
-        let ack_packet = packet::make_header(PacketType::Ack, Some(seq));
+        let ack_packet = packet::make_header(&PacketType::Ack, Some(seq));
         DecodeResult::Data {
             payload: vec![payload],
             ack_packet: Some(ack_packet)
@@ -117,7 +118,7 @@ impl Channel {
 
     /// Handles the receival of reliable, ordered packets.
     fn decode_reliable_ordered(&mut self, seq: u32, payload: Vec<u8>) -> DecodeResult {
-        let ack_packet = packet::make_header(PacketType::Ack, Some(seq));
+        let ack_packet = packet::make_header(&PacketType::Ack, Some(seq));
 
         if seq == self.expected_seq {
             let mut pkts = vec![payload];

@@ -33,6 +33,7 @@ impl PacketType {
 /// Data structure to describe a packet sent reliably.
 #[derive(Debug)]
 pub struct ReliablePacket {
+    pub pkt_type: PacketType,
     pub data: Vec<u8>,
     pub sent_at: Instant,
     pub resend_count: u32,
@@ -47,7 +48,7 @@ pub struct PacketHeader {
 const HEADER_LEN: usize = 5;
 
 /// Generates a header from the given parameters.
-pub fn make_header(packet_type: PacketType, seq: Option<u32>) -> Vec<u8> {
+pub fn make_header(packet_type: &PacketType, seq: Option<u32>) -> Vec<u8> {
     let mut h: Vec<u8> = Vec::new();
     h.push(packet_type.to_byte());
     if let Some(seq) = seq {
