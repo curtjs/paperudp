@@ -95,7 +95,7 @@ impl Channel {
 
         for (&seq, rp) in self.sent_packets.iter_mut() {
             if rp.sent_at.elapsed() > resend_interval {
-                let mut pkt = packet::make_header(&PacketType::ReliableOrdered, Some(seq));
+                let mut pkt = packet::make_header(&rp.pkt_type, Some(seq));
                 pkt.extend(&rp.data);
                 resends.push(pkt);
 
