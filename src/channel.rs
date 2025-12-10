@@ -4,9 +4,13 @@ use crate::packet;
 use crate::packet::{PacketType, ReliablePacket};
 
 pub enum DecodeResult {
-    Data {
+    Reliable {
+        ordered: bool,
         payload: Vec<Vec<u8>>,
         ack_packet: Option<Vec<u8>>,
+    },
+    Unreliable {
+        payload: Vec<Vec<u8>>,
     },
     Ack {
         acked_seq: u32
@@ -72,9 +76,8 @@ impl Channel {
 
         match header.pkt_type {
             PacketType::Unreliable => {
-                DecodeResult::Data {
+                DecodeResult::Unreliable {
                     payload: vec![header.payload],
-                    ack_packet: None,
                 }
             }
             PacketType::ReliableUnordered => {
@@ -110,7 +113,8 @@ impl Channel {
     /// Handles the receival of reliable, unordered packets.
     fn decode_reliable_unordered(&self, seq: u32, payload: Vec<u8>) -> DecodeResult {
         let ack_packet = packet::make_header(&PacketType::Ack, Some(seq));
-        DecodeResult::Data {
+        DecodeResult::Reliable {
+            ordered: false,
             payload: vec![payload],
             ack_packet: Some(ack_packet)
         }
@@ -129,7 +133,8 @@ impl Channel {
                 self.expected_seq += 1;
             }
 
-            return DecodeResult::Data {
+            return DecodeResult::Reliable {
+                ordered: true,
                 payload: pkts,
                 ack_packet: Some(ack_packet)
             };
@@ -139,12 +144,14 @@ impl Channel {
                 payload
             );
 
-            return DecodeResult::Data {
+            return DecodeResult::Reliable {
+                ordered: true,
                 payload: vec![],
                 ack_packet: Some(ack_packet)
             };
         } else if seq < self.expected_seq {
-            return DecodeResult::Data {
+            return DecodeResult::Reliable {
+                ordered: true,
                 payload: vec![],
                 ack_packet: Some(ack_packet)
             };
